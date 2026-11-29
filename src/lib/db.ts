@@ -52,20 +52,36 @@ export interface WhatsAppSession {
   draftContact: string;
 }
 
-const DEFAULT_INTERN: InternCredential = {
-  internId: "KC-INT-2026-0147",
-  refNo: "KC/HR/ICL/2026/0147",
-  fullName: "Nitin Kumar",
-  role: "Web Development Intern",
-  startDate: "June 21, 2026",
-  endDate: "September 18, 2026",
-  duration: "90 Days (3 Months)",
-  mode: "Remote",
-  issueDate: "September 20, 2026",
-  signatory: "Managing Director & Head of Operations",
-  status: "Verified",
-  createdAt: "2026-11-29T10:00:00.000Z",
-};
+const DEFAULT_INTERNS: InternCredential[] = [
+  {
+    internId: "KC-INT-2026-0147",
+    refNo: "KC/HR/ICL/2026/0147",
+    fullName: "Nitin Kumar",
+    role: "Web Development Intern",
+    startDate: "June 21, 2026",
+    endDate: "September 18, 2026",
+    duration: "90 Days (3 Months)",
+    mode: "Remote",
+    issueDate: "September 20, 2026",
+    signatory: "Managing Director & Head of Operations",
+    status: "Verified",
+    createdAt: "2026-11-29T10:00:00.000Z",
+  },
+  {
+    internId: "KC-INT-2026-0219",
+    refNo: "KC/HR/ICL/2026/0219",
+    fullName: "Ritik Saini",
+    role: "Python, Backend & AI Intern",
+    startDate: "June 3, 2026",
+    endDate: "August 31, 2026",
+    duration: "90 Days (3 Months)",
+    mode: "Remote",
+    issueDate: "September 2, 2026",
+    signatory: "Team Head – Engineering",
+    status: "Verified",
+    createdAt: "2026-11-29T15:30:00.000Z",
+  },
+];
 
 function getSql() {
   const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
@@ -130,26 +146,25 @@ async function ensureTables() {
     )
   `;
 
-  // Seed Nitin Kumar if table is empty so initial verification works out of the box
-  const countRows = await sql`SELECT COUNT(*)::int AS cnt FROM intern_credentials`;
-  if (Number(countRows[0]?.cnt || 0) === 0) {
+  // Ensure built-in verified intern credentials exist (safe idempotent insert)
+  for (const intern of DEFAULT_INTERNS) {
     await sql`
       INSERT INTO intern_credentials (
         intern_id, ref_no, full_name, role, start_date, end_date,
         duration, mode, issue_date, signatory, status
       )
       VALUES (
-        ${DEFAULT_INTERN.internId},
-        ${DEFAULT_INTERN.refNo},
-        ${DEFAULT_INTERN.fullName},
-        ${DEFAULT_INTERN.role},
-        ${DEFAULT_INTERN.startDate},
-        ${DEFAULT_INTERN.endDate},
-        ${DEFAULT_INTERN.duration},
-        ${DEFAULT_INTERN.mode},
-        ${DEFAULT_INTERN.issueDate},
-        ${DEFAULT_INTERN.signatory},
-        ${DEFAULT_INTERN.status}
+        ${intern.internId},
+        ${intern.refNo},
+        ${intern.fullName},
+        ${intern.role},
+        ${intern.startDate},
+        ${intern.endDate},
+        ${intern.duration},
+        ${intern.mode},
+        ${intern.issueDate},
+        ${intern.signatory},
+        ${intern.status}
       )
       ON CONFLICT (intern_id) DO NOTHING
     `;
@@ -416,7 +431,7 @@ export async function findInternCredential(lookup: string): Promise<InternCreden
 
   let local = await readLocalJson<InternCredential>("interns.json");
   if (local.length === 0) {
-    local = [DEFAULT_INTERN];
+    local = DEFAULT_INTERNS;
     await writeLocalJson("interns.json", local);
   }
   return (
@@ -443,7 +458,7 @@ export async function getAllInternCredentials(): Promise<InternCredential[]> {
 
   let local = await readLocalJson<InternCredential>("interns.json");
   if (local.length === 0) {
-    local = [DEFAULT_INTERN];
+    local = DEFAULT_INTERNS;
     await writeLocalJson("interns.json", local);
   }
   return local;
