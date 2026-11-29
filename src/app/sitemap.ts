@@ -13,6 +13,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/process",
     "/about",
     "/insights",
+    "/verify",
     "/contact",
   ].map((route) => ({
     url: `${base}${route}`,

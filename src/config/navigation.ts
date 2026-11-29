@@ -27,7 +27,7 @@ export const footerColumns = {
     { label: "Our Work", href: "/work" },
     { label: "Achievements", href: "/achievements" },
     { label: "About Klien Codes", href: "/about" },
-    { label: "Insights", href: "/insights" },
+    { label: "Verify Credential", href: "/verify" },
     { label: "Contact Us", href: "/contact" },
   ],
 };

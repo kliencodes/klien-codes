@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
-import { getAllBriefs, getAllQueries, isPostgresConfigured } from "@/lib/db";
+import {
+  getAllBriefs,
+  getAllInternCredentials,
+  getAllQueries,
+  isPostgresConfigured,
+} from "@/lib/db";
 
 export async function POST(request: Request) {
   try {
@@ -21,15 +26,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Incorrect password." }, { status: 401 });
     }
 
-    const [queries, briefs] = await Promise.all([
+    const [queries, briefs, interns] = await Promise.all([
       getAllQueries(),
       getAllBriefs(),
+      getAllInternCredentials(),
     ]);
 
     return NextResponse.json({
       storage: isPostgresConfigured() ? "Neon Postgres" : "Local JSON Fallback",
       queries,
       briefs,
+      interns,
     });
   } catch (err) {
     console.error("Admin leads API error:", err);

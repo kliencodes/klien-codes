@@ -28,6 +28,21 @@ export interface StoredBrief {
   brief: string;
 }
 
+export interface InternCredential {
+  internId: string;
+  refNo: string;
+  fullName: string;
+  role: string;
+  startDate: string;
+  endDate: string;
+  duration: string;
+  mode: string;
+  issueDate: string;
+  signatory: string;
+  status: string;
+  createdAt: string;
+}
+
 export type BotStep = "idle" | "awaiting_name" | "awaiting_contact" | "awaiting_query";
 
 export interface WhatsAppSession {
@@ -36,6 +51,21 @@ export interface WhatsAppSession {
   draftName: string;
   draftContact: string;
 }
+
+const DEFAULT_INTERN: InternCredential = {
+  internId: "KC-INT-2026-0147",
+  refNo: "KC/HR/ICL/2026/0147",
+  fullName: "Nitin Kumar",
+  role: "Web Development Intern",
+  startDate: "June 21, 2026",
+  endDate: "September 18, 2026",
+  duration: "90 Days (3 Months)",
+  mode: "Remote (Work From Home)",
+  issueDate: "November 29, 2026",
+  signatory: "Aarav Mehta — Managing Director & Head of Operations",
+  status: "Verified",
+  createdAt: "2026-11-29T10:00:00.000Z",
+};
 
 function getSql() {
   const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
@@ -83,6 +113,48 @@ async function ensureTables() {
     )
   `;
 
+  await sql`
+    CREATE TABLE IF NOT EXISTS intern_credentials (
+      intern_id TEXT PRIMARY KEY,
+      ref_no TEXT UNIQUE NOT NULL,
+      full_name TEXT NOT NULL,
+      role TEXT NOT NULL,
+      start_date TEXT NOT NULL,
+      end_date TEXT NOT NULL,
+      duration TEXT NOT NULL,
+      mode TEXT NOT NULL,
+      issue_date TEXT NOT NULL,
+      signatory TEXT NOT NULL DEFAULT 'Aarav Mehta — Managing Director & Head of Operations',
+      status TEXT NOT NULL DEFAULT 'Verified',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+
+  // Seed Nitin Kumar if table is empty so initial verification works out of the box
+  const countRows = await sql`SELECT COUNT(*)::int AS cnt FROM intern_credentials`;
+  if (Number(countRows[0]?.cnt || 0) === 0) {
+    await sql`
+      INSERT INTO intern_credentials (
+        intern_id, ref_no, full_name, role, start_date, end_date,
+        duration, mode, issue_date, signatory, status
+      )
+      VALUES (
+        ${DEFAULT_INTERN.internId},
+        ${DEFAULT_INTERN.refNo},
+        ${DEFAULT_INTERN.fullName},
+        ${DEFAULT_INTERN.role},
+        ${DEFAULT_INTERN.startDate},
+        ${DEFAULT_INTERN.endDate},
+        ${DEFAULT_INTERN.duration},
+        ${DEFAULT_INTERN.mode},
+        ${DEFAULT_INTERN.issueDate},
+        ${DEFAULT_INTERN.signatory},
+        ${DEFAULT_INTERN.status}
+      )
+      ON CONFLICT (intern_id) DO NOTHING
+    `;
+  }
+
   tablesReady = true;
 }
 
@@ -96,15 +168,19 @@ async function readLocalJson<T>(filename: string): Promise<T[]> {
   }
 }
 
-async function appendLocalJson<T>(filename: string, record: T): Promise<T> {
+async function writeLocalJson<T>(filename: string, items: T[]): Promise<void> {
   await fs.mkdir(DATA_DIR, { recursive: true });
-  const existing = await readLocalJson<T>(filename);
-  existing.unshift(record);
   await fs.writeFile(
     path.join(DATA_DIR, filename),
-    JSON.stringify(existing, null, 2),
+    JSON.stringify(items, null, 2),
     "utf8"
   );
+}
+
+async function appendLocalJson<T>(filename: string, record: T): Promise<T> {
+  const existing = await readLocalJson<T>(filename);
+  existing.unshift(record);
+  await writeLocalJson(filename, existing);
   return record;
 }
 
@@ -284,6 +360,145 @@ export async function getAllBriefs(): Promise<StoredBrief[]> {
     }));
   }
   return readLocalJson<StoredBrief>("briefs.json");
+}
+
+function mapInternRow(r: Record<string, unknown>): InternCredential {
+  return {
+    internId: String(r.intern_id),
+    refNo: String(r.ref_no),
+    fullName: String(r.full_name),
+    role: String(r.role),
+    startDate: String(r.start_date),
+    endDate: String(r.end_date),
+    duration: String(r.duration),
+    mode: String(r.mode),
+    issueDate: String(r.issue_date),
+    signatory: String(r.signatory),
+    status: String(r.status || "Verified"),
+    createdAt: new Date(String(r.created_at || new Date().toISOString())).toISOString(),
+  };
+}
+
+export async function findInternCredential(lookup: string): Promise<InternCredential | null> {
+  const q = lookup.trim();
+  if (!q) return null;
+
+  const sql = getSql();
+  if (sql) {
+    await ensureTables();
+    const rows = await sql`
+      SELECT *
+      FROM intern_credentials
+      WHERE LOWER(intern_id) = LOWER(${q})
+         OR LOWER(ref_no) = LOWER(${q})
+      LIMIT 1
+    `;
+    return rows.length > 0 ? mapInternRow(rows[0]) : null;
+  }
+
+  let local = await readLocalJson<InternCredential>("interns.json");
+  if (local.length === 0) {
+    local = [DEFAULT_INTERN];
+    await writeLocalJson("interns.json", local);
+  }
+  return (
+    local.find(
+      (i) =>
+        i.internId.toLowerCase() === q.toLowerCase() ||
+        i.refNo.toLowerCase() === q.toLowerCase()
+    ) || null
+  );
+}
+
+export async function getAllInternCredentials(): Promise<InternCredential[]> {
+  const sql = getSql();
+  if (sql) {
+    await ensureTables();
+    const rows = await sql`
+      SELECT *
+      FROM intern_credentials
+      ORDER BY created_at DESC
+      LIMIT 500
+    `;
+    return rows.map((r) => mapInternRow(r));
+  }
+
+  let local = await readLocalJson<InternCredential>("interns.json");
+  if (local.length === 0) {
+    local = [DEFAULT_INTERN];
+    await writeLocalJson("interns.json", local);
+  }
+  return local;
+}
+
+export async function upsertInternCredential(
+  input: Omit<InternCredential, "createdAt">
+): Promise<InternCredential> {
+  const record: InternCredential = {
+    ...input,
+    internId: input.internId.trim().toUpperCase(),
+    refNo: input.refNo.trim().toUpperCase(),
+    status: input.status || "Verified",
+    createdAt: new Date().toISOString(),
+  };
+
+  const sql = getSql();
+  if (sql) {
+    await ensureTables();
+    await sql`
+      INSERT INTO intern_credentials (
+        intern_id, ref_no, full_name, role, start_date, end_date,
+        duration, mode, issue_date, signatory, status
+      )
+      VALUES (
+        ${record.internId},
+        ${record.refNo},
+        ${record.fullName},
+        ${record.role},
+        ${record.startDate},
+        ${record.endDate},
+        ${record.duration},
+        ${record.mode},
+        ${record.issueDate},
+        ${record.signatory},
+        ${record.status}
+      )
+      ON CONFLICT (intern_id)
+      DO UPDATE SET
+        ref_no = EXCLUDED.ref_no,
+        full_name = EXCLUDED.full_name,
+        role = EXCLUDED.role,
+        start_date = EXCLUDED.start_date,
+        end_date = EXCLUDED.end_date,
+        duration = EXCLUDED.duration,
+        mode = EXCLUDED.mode,
+        issue_date = EXCLUDED.issue_date,
+        signatory = EXCLUDED.signatory,
+        status = EXCLUDED.status
+    `;
+    return record;
+  }
+
+  const existing = await getAllInternCredentials();
+  const filtered = existing.filter(
+    (i) => i.internId.toLowerCase() !== record.internId.toLowerCase()
+  );
+  filtered.unshift(record);
+  await writeLocalJson("interns.json", filtered);
+  return record;
+}
+
+export async function deleteInternCredential(internId: string): Promise<void> {
+  const id = internId.trim();
+  const sql = getSql();
+  if (sql) {
+    await ensureTables();
+    await sql`DELETE FROM intern_credentials WHERE LOWER(intern_id) = LOWER(${id})`;
+    return;
+  }
+  const existing = await getAllInternCredentials();
+  const filtered = existing.filter((i) => i.internId.toLowerCase() !== id.toLowerCase());
+  await writeLocalJson("interns.json", filtered);
 }
 
 export function isPostgresConfigured(): boolean {
