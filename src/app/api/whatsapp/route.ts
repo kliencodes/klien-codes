@@ -25,6 +25,13 @@ const MAIN_MENU = [
   "*7* — Website & Direct Contact",
 ].join("\n");
 
+const INVALID_OPTION_TEXT = [
+  "⚠️ *Invalid option.* Please enter a valid option between *1* and *7*.",
+  "",
+  "• Reply *1*–*7* to select an option",
+  "• Reply *0* or *MENU* to view the Main Menu again",
+].join("\n");
+
 const SERVICES_OVERVIEW = [
   "🛠️ *Klien Codes — IT Consultancy Services*",
   "",
@@ -150,6 +157,14 @@ function isValidPhone(value: string): boolean {
   return digits.length >= 10 && digits.length <= 15;
 }
 
+function isGreeting(normalized: string): boolean {
+  return (
+    /^(hi|hii+|hello|hey|heyy+|start|begin|namaste|good\s*(morning|afternoon|evening))\b/.test(
+      normalized
+    ) || normalized.includes("hi team klien codes")
+  );
+}
+
 async function sendWhatsAppMessage(to: string, body: string) {
   const token = process.env.WHATSAPP_TOKEN?.trim();
   const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID?.replace(/[^\d]/g, "");
@@ -182,9 +197,6 @@ async function sendWhatsAppMessage(to: string, body: string) {
   }
 }
 
-/**
- * GET /api/whatsapp — One-time webhook verification by Meta App Dashboard
- */
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const mode = searchParams.get("hub.mode");
@@ -203,9 +215,6 @@ export async function GET(request: Request) {
   return NextResponse.json({ error: "Webhook verification failed" }, { status: 403 });
 }
 
-/**
- * POST /api/whatsapp — Stateful Klien Codes Assistant + Validated Step-by-Step Query Flow
- */
 export async function POST(request: Request) {
   try {
     const payload = await request.json();
@@ -341,41 +350,23 @@ export async function POST(request: Request) {
     }
 
     // =========================================================================
-    // MAIN MENU ROUTING (IDLE STATE)
+    // MAIN MENU ROUTING (IDLE STATE — STRICT VALIDATION)
     // =========================================================================
-    let reply = MAIN_MENU;
+    let reply = INVALID_OPTION_TEXT;
 
-    if (normalized === "1" || normalized.includes("service")) {
+    if (isGreeting(normalized)) {
+      reply = MAIN_MENU;
+    } else if (normalized === "1" || normalized === "services" || normalized === "service") {
       reply = SERVICES_OVERVIEW;
-    } else if (
-      normalized === "2" ||
-      normalized.includes("work") ||
-      normalized.includes("case") ||
-      normalized.includes("portfolio")
-    ) {
+    } else if (normalized === "2" || normalized === "work" || normalized === "portfolio") {
       reply = WORK_TEXT;
-    } else if (
-      normalized === "3" ||
-      normalized.includes("achievement") ||
-      normalized.includes("about") ||
-      normalized.includes("team")
-    ) {
+    } else if (normalized === "3" || normalized === "about" || normalized === "achievements") {
       reply = ACHIEVEMENTS_ABOUT_TEXT;
-    } else if (
-      normalized === "4" ||
-      normalized.includes("process") ||
-      normalized.includes("price") ||
-      normalized.includes("plan")
-    ) {
+    } else if (normalized === "4" || normalized === "process" || normalized === "plans") {
       reply = PROCESS_PLANS_TEXT;
-    } else if (normalized === "5" || normalized.includes("faq")) {
+    } else if (normalized === "5" || normalized === "faq") {
       reply = FAQ_TEXT;
-    } else if (
-      normalized === "6" ||
-      normalized.includes("query") ||
-      normalized.includes("quote") ||
-      normalized.includes("project")
-    ) {
+    } else if (normalized === "6" || normalized === "query") {
       await saveWhatsAppSession({
         phone: from,
         step: "awaiting_name",
@@ -390,12 +381,7 @@ export async function POST(request: Request) {
         "",
         "_(Reply *0* anytime to return to the Main Menu)_",
       ].join("\n");
-    } else if (
-      normalized === "7" ||
-      normalized.includes("contact") ||
-      normalized.includes("email") ||
-      normalized.includes("website")
-    ) {
+    } else if (normalized === "7" || normalized === "contact" || normalized === "email") {
       reply = CONTACT_TEXT;
     }
 
