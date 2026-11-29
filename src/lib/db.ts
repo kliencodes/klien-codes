@@ -62,7 +62,7 @@ const DEFAULT_INTERN: InternCredential = {
   duration: "90 Days (3 Months)",
   mode: "Remote (Work From Home)",
   issueDate: "November 29, 2026",
-  signatory: "Aarav Mehta — Managing Director & Head of Operations",
+  signatory: "Managing Director & Head of Operations",
   status: "Verified",
   createdAt: "2026-11-29T10:00:00.000Z",
 };
@@ -124,7 +124,7 @@ async function ensureTables() {
       duration TEXT NOT NULL,
       mode TEXT NOT NULL,
       issue_date TEXT NOT NULL,
-      signatory TEXT NOT NULL DEFAULT 'Aarav Mehta — Managing Director & Head of Operations',
+      signatory TEXT NOT NULL DEFAULT 'Managing Director & Head of Operations',
       status TEXT NOT NULL DEFAULT 'Verified',
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
@@ -154,6 +154,12 @@ async function ensureTables() {
       ON CONFLICT (intern_id) DO NOTHING
     `;
   }
+
+  await sql`
+    UPDATE intern_credentials
+    SET signatory = 'Managing Director & Head of Operations'
+    WHERE signatory LIKE '%Aarav Mehta%'
+  `;
 
   tablesReady = true;
 }

@@ -33,7 +33,7 @@ export async function POST(request: Request) {
       duration: String(duration || "90 Days (3 Months)"),
       mode: String(mode || "Remote (Work From Home)"),
       issueDate: String(issueDate || new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })),
-      signatory: String(signatory || "Aarav Mehta — Managing Director & Head of Operations"),
+      signatory: String(signatory || "Managing Director & Head of Operations"),
       status: "Verified",
     });
 
