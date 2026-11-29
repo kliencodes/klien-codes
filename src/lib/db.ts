@@ -60,8 +60,8 @@ const DEFAULT_INTERN: InternCredential = {
   startDate: "June 21, 2026",
   endDate: "September 18, 2026",
   duration: "90 Days (3 Months)",
-  mode: "Remote (Work From Home)",
-  issueDate: "November 29, 2026",
+  mode: "Remote",
+  issueDate: "September 20, 2026",
   signatory: "Managing Director & Head of Operations",
   status: "Verified",
   createdAt: "2026-11-29T10:00:00.000Z",
@@ -159,6 +159,18 @@ async function ensureTables() {
     UPDATE intern_credentials
     SET signatory = 'Managing Director & Head of Operations'
     WHERE signatory LIKE '%Aarav Mehta%'
+  `;
+
+  await sql`
+    UPDATE intern_credentials
+    SET issue_date = 'September 20, 2026'
+    WHERE intern_id = 'KC-INT-2026-0147' AND issue_date = 'November 29, 2026'
+  `;
+
+  await sql`
+    UPDATE intern_credentials
+    SET mode = 'Remote'
+    WHERE intern_id = 'KC-INT-2026-0147' AND mode = 'Remote (Work From Home)'
   `;
 
   tablesReady = true;
