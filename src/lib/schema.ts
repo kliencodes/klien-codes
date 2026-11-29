@@ -37,6 +37,7 @@ export function getOrganizationJsonLd() {
     "@type": "Organization",
     name: siteConfig.brandName,
     url: siteConfig.domainUrl,
+    logo: `${siteConfig.domainUrl}/icon-192.png`,
     email: siteConfig.contactEmail,
     description: siteConfig.description,
     areaServed: "Worldwide",
