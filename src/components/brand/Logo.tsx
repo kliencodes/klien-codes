@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useTheme } from "next-themes";
+import { useState } from "react";
 import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
 
@@ -11,20 +10,12 @@ interface LogoProps {
 }
 
 export function Logo({ compact = false, className }: LogoProps) {
-  const { resolvedTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
   const [imgError, setImgError] = useState(false);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  const isDark = mounted && resolvedTheme === "dark";
+  // Always use the dark SVG logo across both light and dark themes
   const src = compact
     ? siteConfig.assets.logoMark
-    : isDark
-      ? siteConfig.assets.logoDark
-      : siteConfig.assets.logoLight;
+    : siteConfig.assets.logoDark;
 
   if (imgError) {
     return (
