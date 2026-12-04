@@ -81,6 +81,20 @@ const DEFAULT_INTERNS: InternCredential[] = [
     status: "Verified",
     createdAt: "2026-11-29T15:30:00.000Z",
   },
+  {
+    internId: "KC-INT-2026-0284",
+    refNo: "KC/HR/ICL/2026/0284",
+    fullName: "Vaibhav Saxena",
+    role: "Java & Backend Development Intern",
+    startDate: "June 10, 2026",
+    endDate: "September 7, 2026",
+    duration: "90 Days (3 Months)",
+    mode: "Remote",
+    issueDate: "September 14, 2026",
+    signatory: "Team Head – Engineering",
+    status: "Verified",
+    createdAt: "2026-12-04T17:15:00.000Z",
+  },
 ];
 
 function getSql() {
