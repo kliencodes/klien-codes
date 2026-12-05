@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { siteConfig } from "@/config/site";
-import { getOrganizationJsonLd } from "@/lib/schema";
+import { getOrganizationJsonLd, getWebSiteJsonLd } from "@/lib/schema";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
@@ -44,6 +44,10 @@ export const metadata: Metadata = {
     template: `%s | ${siteConfig.brandName}`,
   },
   description: siteConfig.description,
+  keywords: ["Klien Codes", "KlienCodes", "IT Consultancy", "Software Engineering", "Web Development"],
+  alternates: {
+    canonical: "/",
+  },
   manifest: "/site.webmanifest",
   openGraph: {
     title: siteConfig.brandName,
@@ -72,6 +76,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   const orgJsonLd = getOrganizationJsonLd();
+  const websiteJsonLd = getWebSiteJsonLd();
 
   return (
     <html
@@ -83,6 +88,10 @@ export default function RootLayout({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
         />
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
           <Suspense fallback={null}>

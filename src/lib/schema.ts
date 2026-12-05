@@ -36,11 +36,22 @@ export function getOrganizationJsonLd() {
     "@context": "https://schema.org",
     "@type": "Organization",
     name: siteConfig.brandName,
+    alternateName: ["KlienCodes", "Team Klien Codes"],
     url: siteConfig.domainUrl,
     logo: `${siteConfig.domainUrl}/icon-192.png`,
     email: siteConfig.contactEmail,
     description: siteConfig.description,
     areaServed: "Worldwide",
+  };
+}
+
+export function getWebSiteJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: siteConfig.brandName,
+    alternateName: ["KlienCodes", "kliencodes.com"],
+    url: siteConfig.domainUrl,
   };
 }
 
